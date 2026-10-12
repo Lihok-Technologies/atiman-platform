@@ -84,6 +84,11 @@ const DB_MUTATING_SUITES = [
   // steps, sources, versions, working evidence, a global source fixture and
   // out-of-band published versions).
   'knowledge-evidence-deletion-integrity.test.js',
+  // ATM-001-SEC-LEGACY-01-R2: the PUT /api/users/:id tenant/ownership boundary.
+  // Creates and deletes its own organizations, facilities and users, so it is
+  // database-mutating and must be gated on isIntegrationTest() exactly like the
+  // suites above.
+  'user-update-authorization.test.js',
   'step6-access-control.test.js',
   'step6-coverage-e2e.test.js',
   'step6-performance.test.js',

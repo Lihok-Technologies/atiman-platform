@@ -563,6 +563,130 @@ const canManageUser = async (req, res, next) => {
 };
 
 /**
+ * ATM-001-SEC-LEGACY-01-R2: authorization for writing a single user record.
+ *
+ * `PUT /api/users/:id` was guarded only by the legacy `canManageUser` above,
+ * which admits every operator with no ownership check whatsoever (any record, in
+ * any tenant) and admits an administrator with no organization check. The
+ * handler then applies `User.update(id, ...)`, whose only predicate is
+ * `WHERE id = ?`, so the caller's organization was never consulted: an operator
+ * of one organization could set a foreign-tenant user's `password_hash` and log
+ * in as that user.
+ *
+ * This guard applies the approved `USERS.UPDATE` contract
+ * (src/config/permissions.js: admin 'all', supervisor 'own', operator 'own')
+ * to the target record, and is paired on the route with
+ * `requirePermission('USERS', 'UPDATE')`. It is deliberately shaped like the
+ * `canViewUser` (PR #85) and `canDeleteUser` (PR #87) guards so the three
+ * reconcile as one users lane:
+ *
+ *   - only a plain positive integer inside the PostgreSQL INTEGER range is an
+ *     identifier; every other form collapses into the same 404 before any
+ *     lookup, so malformed input never reaches the database and cannot be told
+ *     apart from an absent record;
+ *   - an operator may only write its own record ('own'); no operator may write
+ *     a colleague, in its own facility or anywhere else;
+ *   - a non-self target must share the caller's organization, and a missing
+ *     organization on either side fails closed, so administrator (or
+ *     supervisor) role is not a cross-tenant grant;
+ *   - the supervisor facility boundary from `canManageUser` is preserved
+ *     (same tenant only), and a supervisor with no facility is denied from the
+ *     caller's own state before the lookup, so the denial cannot distinguish an
+ *     existing record from an absent one;
+ *   - every out-of-scope target collapses into the identical 404 body, so the
+ *     endpoint is not an existence oracle.
+ *
+ * The record is resolved once and handed to the handler as `req.targetUser`,
+ * so the handler authorizes and writes the same row.
+ */
+const canUpdateUser = async (req, res, next) => {
+  const notFound = () => res.status(404).json({
+    success: false,
+    message: 'User not found'
+  });
+
+  const role = req.user?.role;
+
+  if (!role) {
+    return res.status(401).json({
+      success: false,
+      message: 'Authentication required'
+    });
+  }
+
+  const rawUserId = String(req.params.id ?? '');
+  if (!/^\d+$/.test(rawUserId)) {
+    return notFound();
+  }
+  const targetUserId = Number(rawUserId);
+  if (!Number.isSafeInteger(targetUserId) || targetUserId < 1 || targetUserId > 2147483647) {
+    return notFound();
+  }
+
+  // `req.params.id` is always a string while `req.user.id` is whatever the
+  // adapter returned, so compare numerically rather than relying on both being
+  // the same JS type.
+  const isSelf = Number(req.user.id) === targetUserId;
+
+  // A supervisor with no facility has no managed-user scope at all. Deciding
+  // this from the caller's own state BEFORE the lookup means the denial is
+  // byte-identical for every non-self identifier.
+  if (role === 'supervisor' && !isSelf && !req.user.facility_id) {
+    return res.status(403).json({
+      success: false,
+      message: 'Supervisor must be assigned to a facility'
+    });
+  }
+
+  const { User } = require('../models');
+  const targetUser = await User.findById(targetUserId);
+
+  if (!targetUser) {
+    return notFound();
+  }
+
+  // Operator: `USERS.UPDATE` is 'own' - the only record an operator may write
+  // is its own. A colleague target is refused exactly like a foreign one.
+  if (role === 'operator') {
+    if (!isSelf) {
+      return notFound();
+    }
+
+    req.targetUser = targetUser;
+    return next();
+  }
+
+  const sameOrganization = targetUser.organization_id != null
+    && req.user.organization_id != null
+    && targetUser.organization_id === req.user.organization_id;
+
+  // Fail closed on a foreign tenant, and on either side missing an organization.
+  if (!isSelf && !sameOrganization) {
+    return notFound();
+  }
+
+  if (role === 'admin' || isSelf) {
+    req.targetUser = targetUser;
+    return next();
+  }
+
+  // Supervisor keeps the legacy facility boundary, now bounded to its tenant.
+  if (role === 'supervisor') {
+    if (targetUser.facility_id !== req.user.facility_id) {
+      return notFound();
+    }
+
+    req.targetUser = targetUser;
+    return next();
+  }
+
+  return res.status(403).json({
+    success: false,
+    message: 'Access denied'
+  });
+};
+
+/**
  * Middleware to filter reports by facility for supervisors and operators
  * Admins can view all facilities
  */
@@ -719,6 +843,7 @@ module.exports = {
   canManageSchedule,
   canCreateUser,
   canManageUser,
+  canUpdateUser,
   filterReportsByFacility,
   filterEquipmentByFacility,
   filterFacilitiesByAccess,

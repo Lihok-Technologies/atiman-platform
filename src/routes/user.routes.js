@@ -7,7 +7,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const { User, Facility } = require('../models');
 const { authenticate, requireAdmin, requireSupervisor } = require('../middleware/auth');
-const { requirePermission, canCreateUser, canManageUser, getUserPermissions } = require('../middleware/rbac');
+const { requirePermission, canCreateUser, canManageUser, canUpdateUser, getUserPermissions } = require('../middleware/rbac');
 const { validateAvailableSeats, validateReactivation, checkSeatUsage } = require('../middleware/seat-validation');
 const { getMyCapabilities } = require('../controllers/capability.controller');
 
@@ -188,10 +188,21 @@ router.post('/', requirePermission('USERS', 'CREATE'), canCreateUser, validateAv
 
 /**
  * Update user (admin and supervisor)
- * Admin can update any user
- * Supervisor can only update users in their facility
+ * Admin can update any user in its own organization
+ * Supervisor can only update users in their facility, within its own organization
+ * Operators may only update their own record
+ *
+ * ATM-001-SEC-LEGACY-01-R2: the endpoint previously relied on the legacy
+ * `canManageUser` guard alone, which admitted an operator with no ownership
+ * check at all - any record, in any tenant - and an administrator with no
+ * organization check, while `User.update(id, ...)` applies only `WHERE id = ?`.
+ * The approved USERS.UPDATE contract is now applied first, then the tenant /
+ * ownership / facility boundary enforced by `canUpdateUser`, so a foreign-tenant
+ * target cannot be written by any non-self caller. The self-service path
+ * (`PUT /api/auth/profile`) is unchanged and still accepts only
+ * full_name/phone/email for the caller's own account.
  */
-router.put('/:id', canManageUser, async (req, res, next) => {
+router.put('/:id', requirePermission('USERS', 'UPDATE'), canUpdateUser, async (req, res, next) => {
   try {
     const { username, email, full_name, role, facility_id, is_active, password, is_organization_admin } = req.body;
     const id = parseInt(req.params.id);
@@ -199,9 +210,11 @@ router.put('/:id', canManageUser, async (req, res, next) => {
     const currentUserRole = req.user.role;
     const currentUserIsOrgAdmin = req.user.is_organization_admin;
     
-    // Get target user to check current role
+    // Get target user to check current role. `canUpdateUser` has already
+    // authorized and resolved this exact record; reuse it so the record that was
+    // authorized is the record that is written.
     const { User } = require('../models');
-    const targetUser = await User.findById(id);
+    const targetUser = req.targetUser || await User.findById(id);
     
     if (!targetUser) {
       return res.status(404).json({
@@ -247,6 +260,18 @@ router.put('/:id', canManageUser, async (req, res, next) => {
     }
     
     // Seat validation: Check if reactivating a suspended/archived user
+    //
+    // ATM-001-SEC-LEGACY-01-R2: `status` was read here but never bound anywhere
+    // in this handler, so EVERY request to this route threw
+    // `ReferenceError: status is not defined` before the write and was answered
+    // by the error middleware as HTTP 500. The crash masked the authorization
+    // defect above; it is unbound here to the request body (the only `status` in
+    // scope at this point) so the route can execute and be observed. The seat
+    // semantics of this predicate are NOT changed - the is_organization_admin /
+    // seat/`insertId` defects in this handler are separate, out-of-scope
+    // findings. `status` is never added to `updateData`, so this adds no new
+    // writable field.
+    const status = req.body.status;
     const isReactivating = (status === 'active' || is_active === true) && 
                            ['suspended', 'archived'].includes(targetUser.status) &&
                            targetUser.is_billable;
