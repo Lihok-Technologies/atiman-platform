@@ -429,7 +429,16 @@ and untouched.
   `head-allzero/`) fixtures, and `evidence/`.
 * **Study corrections:** `docs/ATM-001-SEC-103-TRUST-BOUNDARY-FEASIBILITY.md` and
   `prototype/atm-001-sec-103/README.md`.
-* **Tip commit / tree:** recorded in the follow-up provenance commit on the same branch.
+* **Artefact commit:** `b664e162c68764bec1a61127506950caf7d544e9`, tree
+  `fadd5a0565f026da46d7742959a4c34abd67c856` — the commit that introduced this document, the
+  prototype, the study corrections and the filed evidence. This provenance note is a follow-up
+  commit, exactly as the SEC-103 study recorded `cee0881…` in `0247cde…`; a commit cannot contain
+  its own hash.
+* **Frozen candidates:** unchanged. `52d9999fc003d5f4f2841abf587de557504d3812` (tree
+  `255ee51a4855a1f3987089acde8272f8adf9c60e`) and
+  `0247cde5140ed277fcc06cf517710a2646bd643e` (tree
+  `670ce55cfca60e4819f1fb6dcd91ab576f8aea12`) are the same objects on this branch as before it
+  existed, because this branch merely descends from the latter.
 
 Reproduce (Node 22, Docker required):
 
