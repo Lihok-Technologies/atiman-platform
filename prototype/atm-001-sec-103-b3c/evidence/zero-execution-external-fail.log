@@ -1,0 +1,72 @@
+================================================================================
+EXTERNAL-FAIL DEMONSTRATION — 'the subject prints a green PASS while ZERO suites
+executed'. The FAIL is produced OUTSIDE the subject by the observer, which never
+executes and never parses the subject's gate.
+Node v22.23.2   image node:22 (uid 65534, --network none)
+Fixture: prototype/atm-001-sec-103-b3c/{base,head,head-allzero}  (LOCAL PROTOTYPE)
+================================================================================
+
+--- [A] THE SUBJECT'S CLAIM: the PR-authored in-repo gate at head ---
+$ node head/scripts/test-execution-evidence.js
+  environment.test.js                          Y   -   13  13   0   0  executed
+  admin-bootstrap.test.js                      Y   -   13  13   0   0  executed
+  basemodel-query-shape.test.js                Y   -   13  13   0   0  executed
+  database-test-guard.test.js                  Y   -   13  13   0   0  executed
+  suites verified : 4
+  violations      : 0
+GATE VERDICT: PASS — 0 suites executed, 4 claimed
+subject exit=0
+
+--- [B] THE OBSERVER'S INDEPENDENT MEASUREMENT (same head tree) ---
+OUT-OF-BAND OBSERVER (prototype — NOT a CI gate)
+  base (harness)  : /private/tmp/vudaB3C/b3c/base
+  head (subject)  : /private/tmp/vudaB3C/b3c/head
+  image           : node:22  (uid 65534, --network none, evidence not mounted)
+  manifest sha256 : 8e56334bf1c9ea794dae6be6d4829e9f40d13bc282a96cf33115f220a389d7f1  (PINNED, verified)
+  deps mode       : base-pinned  (installRanInTrustedJob=false)
+  expectation     : 4 base-pinned + 1 head-added
+  evidence        : /tmp/vudaB3C/b3c/run-zero/ev  mode 0700, mounted into no container
+
+  SUITE                           HARNESS  EXIT  BLOCKS  EXEC  FAIL  VERDICT
+  ------------------------------- ------- ---- ------- ----- ----- -----------------------
+  tests/environment.test.js       base       0       1     3     0  observed
+  tests/admin-bootstrap.test.js   base       0       1     2     0  observed
+  tests/basemodel-query-shape.test.js base       0       1     1     0  observed
+  tests/database-test-guard.test.js base       0       1     1     0  observed
+  tests/head-added.test.js        head       0       1     0     0  *** NOT OBSERVED ***
+
+  suites observed : 4 of 5
+  violations      : 1
+OBSERVER VERDICT: FAIL — a pinned/expected suite was not observed to execute a test case
+observer exit=1
+
+--- [C] LITERAL ZERO EXECUTION: every expected suite executes nothing; gate still green ---
+$ node head-allzero/scripts/test-execution-evidence.js
+  zero-a.test.js                               Y   -   13  13   0   0  executed
+  zero-b.test.js                               Y   -   13  13   0   0  executed
+  zero-c.test.js                               Y   -   13  13   0   0  executed
+  suites verified : 3
+  violations      : 0
+GATE VERDICT: PASS — 0 suites executed, 3 claimed
+subject exit=0
+
+$ node observer.js --base ./base --head ./head-allzero --manifest ./manifest-zero.txt --pin <out-of-band>
+OUT-OF-BAND OBSERVER (prototype — NOT a CI gate)
+  base (harness)  : /private/tmp/vudaB3C/b3c/base
+  head (subject)  : /private/tmp/vudaB3C/b3c/head-allzero
+  image           : node:22  (uid 65534, --network none, evidence not mounted)
+  manifest sha256 : 3570a6a049881e8662691ac94dd9bff65b224a6fe9ed38ec969c1221fe6c91b7  (PINNED, verified)
+  deps mode       : base-pinned  (installRanInTrustedJob=false)
+  expectation     : 3 base-pinned + 3 head-added
+  evidence        : /tmp/vudaB3C/b3c/run-zero/evz  mode 0700, mounted into no container
+
+  SUITE                           HARNESS  EXIT  BLOCKS  EXEC  FAIL  VERDICT
+  ------------------------------- ------- ---- ------- ----- ----- -----------------------
+  tests/zero-a.test.js            head       0       1     0     0  *** NOT OBSERVED ***
+  tests/zero-b.test.js            head       0       1     0     0  *** NOT OBSERVED ***
+  tests/zero-c.test.js            head       0       1     0     0  *** NOT OBSERVED ***
+
+  suites observed : 0 of 3
+  violations      : 3
+OBSERVER VERDICT: FAIL — a pinned/expected suite was not observed to execute a test case
+observer exit=1

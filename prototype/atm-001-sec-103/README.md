@@ -11,14 +11,28 @@ The full analysis, candidate-mechanism judgements and the verdict are in
 
 ## What it demonstrates (measured locally)
 
-Measured outputs are kept verbatim under [`evidence/`](evidence/):
+**Correction (B3-C defect fix).** An earlier revision of this file claimed four `evidence/`
+artefacts were committed. Only one of them was: `reproduce-round9.sh`. The three `.log` files
+were never committed, so the claim was false. **Root cause:** `.gitignore` line 17 is `*.log`, so
+those files were silently excluded from `git add` — the claim described files git would never
+track. That claim is **dropped**, and the one control log that could be reproduced has been
+**filed** from a fresh run (with `git add -f`, a deliberate scoped exception; `.gitignore` was not
+modified). The commit list below is what is actually on the branch:
 
-* `negative-controls.log` — 9/9 controls behaving as specified;
-* `oracle-round9-pass.log` — the frozen oracle returning **PASS** for a gate that executed
-  zero suites (P2 duration 1.4 s);
-* `oracle-honest-pass.log` — the honest baseline for the same phases (P2 duration 209.5 s);
-* `reproduce-round9.sh` — a runnable fixture that recreates the round-9 escape against the
-  frozen commit `52d9999…` in a throwaway worktree (nothing in the repository is modified).
+* `evidence/negative-controls.log` — **committed, re-run 2026-10-14** on Node 22.23.2 /
+  Docker 29.8.2: **9/9 controls behaved as specified** (exit 0). The file carries its own
+  provenance header (command, Node and Docker versions, base commit).
+* `evidence/reproduce-round9.sh` — **committed**, a runnable fixture that recreates the round-9
+  escape against the frozen commit `52d9999…` in a throwaway worktree (nothing in the
+  repository is modified).
+* `oracle-round9-pass.log`, `oracle-honest-pass.log` — **NOT committed and NOT claimed.** The
+  per-run figures quoted in the study (P2 duration 1.4 s dishonest vs 209.5 s honest) are
+  *measurements reported in the study text*, not filed artefacts. Re-run
+  `evidence/reproduce-round9.sh` to reproduce the escape and capture your own logs.
+
+The round-9 escape itself is independently re-demonstrated, with filed logs, by the B3-C
+prototype at [`../atm-001-sec-103-b3c/`](../atm-001-sec-103-b3c/) — see
+`evidence/zero-execution-external-fail.log`.
 
 `observer.js` runs each suite named by a **content-pinned manifest** inside a disposable
 container:
@@ -35,12 +49,20 @@ container:
 **mutation control (NC6)** that weakens the observer's single decision predicate and shows
 the zero-execution control stops discriminating — a control that cannot lose is not evidence.
 
+> **NC6 is weaker than it reads (B3-C correction).** NC6 mutates this repository's own copy of
+> `observer.js` and re-runs it against the same fixture. That shows the predicate is
+> load-bearing; it does **not** show an adversary behaviour, because the adversary is the
+> mutation itself. It is a self-mutation, not an attack. The B3-C prototype separates the two:
+> M1 and M2 are the predicate/configuration mutations, while C-ZERO, C-ZERO-ALL and C-A1 are
+> adversary-shaped controls that the mutations are required to defeat.
+
 ## What it does NOT demonstrate — do not over-read this
 
 1. **Code provenance is not solved here.** `observer.js` lives in the commit under test, so a
    pull request can edit it. The real design must invoke the observer from a ref the PR cannot
-   write (`pull_request_target`, a `workflow_run` observer, or a reusable workflow pinned to a
-   commit SHA). That is a repository trust-posture change and is **not** implemented here.
+   write (`pull_request_target`, a `workflow_run` observer, a reusable workflow pinned to a
+   commit SHA, **or an organisation ruleset workflow sourced from a repository the organisation
+   designates**). That is a repository trust-posture change and is **not** implemented here.
 2. **"A test body executed" is not unforgeable.** The Node runner escapes child stdout
    (verified: NC3a), but code running in the same container as the runner can in principle
    reach the runner's stdout descriptor through `/proc`. This residual is inherent to any
@@ -51,6 +73,11 @@ the zero-execution control stops discriminating — a control that cannot lose i
    *not mounting* the evidence — a namespace property — rather than on permission bits. Linux
    uid semantics (GitHub-hosted runners) are **INFERRED, not verified here**.
 4. **The image is not pinned by digest** in the prototype (`node:22`).
+5. **Two holes this prototype does not close (B3-C).** It pins suite *identities*, not content
+   (a base-named suite could be gutted at head and keep its name), and it runs `npm ci` with the
+   caller's lockfile, so a PR `postinstall` would execute in the trusted job. Both are closed in
+   the B3-C prototype (`C-A1` + `M1` for the content hole, `C-B1` + `M2` for the dependency
+   hole); see [`../../docs/ATM-001-SEC-103-B3C-OUT-OF-BAND-ASSURANCE.md`](../../docs/ATM-001-SEC-103-B3C-OUT-OF-BAND-ASSURANCE.md).
 
 ## Running it
 

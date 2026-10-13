@@ -1,0 +1,6 @@
+{
+  "name": "atm103-b3c-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "test": "node --test tests/" }
+}

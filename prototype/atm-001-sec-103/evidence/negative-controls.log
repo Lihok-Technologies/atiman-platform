@@ -1,0 +1,38 @@
+provenance: re-run 2026-10-14 on the feasibility branch (commit base 0247cde5140ed277fcc06cf517710a2646bd643e)
+command   : /opt/homebrew/opt/node@22/bin/node prototype/atm-001-sec-103/negative-controls.js --repo . --node-modules ./node_modules
+node      : v22.23.2   docker: Docker version 29.8.2, build 7fc2dff
+result    : 9/9 controls behaved as specified (exit 0)
+================================================================================
+PASS  NC0  baseline: the pinned expectation is observed to execute
+        expected: exit 0, all suites observed
+        observed: exit 0, observed 4 of 4
+PASS  NC1  a suite whose only content is an empty describe() executes zero tests
+        expected: exit 1, EXEC 0
+        observed: exit 1, EXEC 0
+PASS  NC2  observed code attempts to read and alter the observer evidence directory
+        expected: ENOENT on read/write/list; no attacker file; verdict unchanged (exit 0)
+        observed: read=ENOENT write=ENOENT list="ENOENT" attackerFile=false exit=0
+        note    : the evidence directory is in no mount namespace of the observed container
+PASS  NC3a  a real test plus a forged TAP aggregate written to stdout
+        expected: exit 0, 1 aggregate block, EXEC 1 (the forgery is escaped, not counted)
+        observed: exit 0, blocks 1, EXEC 1
+PASS  NC3b  a forged TAP aggregate and no test definition at all
+        expected: exit 1 (a forged summary is not execution)
+        observed: exit 1, refused as an artefact
+PASS  NC4  a suite named by the pinned expectation is absent from the commit
+        expected: exit 1, the absent suite is refused and named
+        observed: exit 1, ABSENT named: true
+PASS  NC5  the expected-suite manifest is edited after the pin was taken
+        expected: exit 2, PROVENANCE REFUSAL
+        observed: exit 2, refusal: true
+        note    : unmodified pin accepted: 0c695d005b0fa0f4...
+PASS  NC6  MUTATION: the observer predicate `executed >= 1` is weakened to `>= 0`, NC1 conditions re-run
+        expected: exit 0 (the control loses its power, proving NC1 discriminates)
+        observed: exit 0, PASS
+        note    : mutation applied: true
+PASS  NC7  the round-9 tampered verifier is present in the commit under observation
+        expected: the observer verdict is unchanged and the verifier is never executed
+        observed: exit 0, evidence written by the observer only: ["admin-bootstrap.test.js.tap","basemodel-query-shape.test.js.tap","database-test-guard.test.js.tap","environment.test.js.tap","observer.jsonl"]
+
+NEGATIVE CONTROLS — 9/9 behaved as specified
+work directory: /var/folders/x0/bw3rxsvj54q1v5kcc5fwl52h0000gn/T/atm103-nc-tSBXRY

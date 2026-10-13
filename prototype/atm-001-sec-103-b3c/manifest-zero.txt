@@ -1,0 +1,4 @@
+# Pinned expectation for the literal "zero suites executed, gate green" case.
+tests/zero-a.test.js
+tests/zero-b.test.js
+tests/zero-c.test.js

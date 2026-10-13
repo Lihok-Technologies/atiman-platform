@@ -1,0 +1,5 @@
+# Pinned expectation, derived from the BASE ref. Bound by sha256 supplied out of band.
+tests/environment.test.js
+tests/admin-bootstrap.test.js
+tests/basemodel-query-shape.test.js
+tests/database-test-guard.test.js

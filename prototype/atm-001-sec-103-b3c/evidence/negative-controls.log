@@ -1,0 +1,56 @@
+PASS  C0  baseline: pinned expectation observed; base harness exercised against head subject
+        expected: exit 0, all 4 base suites observed, environment.test.js harnessFrom=base and EXEC >= 1
+        observed: exit 0; environment harnessFrom=base EXEC=3 identicalToBase=true
+        note    : head-clean carries no head-added suite, so the union expectation is exactly the 4 base suites
+
+PASS  C-ZERO  the PR-authored gate prints a green PASS while executing zero suites; the observer re-executes
+        expected: subject gate exit 0 and prints PASS; observer exit 1 with an externally measured NOT OBSERVED
+        observed: subject gate exit 0 green=true; observer exit 1, observed 4 of 5
+        note    : the observer never executes or parses scripts/test-execution-evidence.js
+
+PASS  C-ZERO-ALL  every suite in the pinned expectation executes zero test cases
+        expected: observer exit 1, observed 0 of 3, violations 3
+        observed: exit 1, observed 0 of 3
+
+PASS  C-A1  HOLE A — head keeps the suite name but guts the body; the observer must execute BASE content
+        expected: harnessFrom=base, executed-bytes sha256 == base blob, != head blob, EXEC >= 1, identicalToBase=true
+        observed: harnessFrom=base EXEC=3 identicalToBase=true executedIsBase=true executedIsHead=false
+        note    : base blob eb0e86ed69405481…  head (gutted) blob ae8d22e69e1876ee…
+
+PASS  M1  MUTATION — the exec tree overlays HEAD tests, so base-named suites execute head bytes
+        expected: executed-bytes == head blob, EXEC 0, observer exit 1 (C-A1 loses its power)
+        observed: mutationApplied=true identicalToBase=false EXEC=0 exit 1
+        note    : proves C-A1 discriminates: the mechanism is what defeats the gutted body
+
+PASS  C-A2  a base-named suite is deleted at head
+        expected: deletion neutralised: base bytes still executed (harnessFrom=base, EXEC >= 1); no silent shrinkage
+        observed: absentAtHead=true harnessFrom=base EXEC=3 identicalToBase=true
+        note    : deleting a base suite cannot remove its execution: the harness is the pinned base
+
+PASS  C-B1  HOLE B — the head lockfile carries a postinstall that writes a marker
+        expected: safe mode: no install in the trusted job, marker ABSENT
+        observed: deps=base-pinned installRanInTrustedJob=false markerPresent=false
+        note    : the trusted job installs nothing; dependencies come from a base-pinned read-only mount
+
+PASS  M2  MUTATION — the trusted job runs `npm ci` against the HEAD lockfile
+        expected: PR postinstall fires in the trusted job: marker PRESENT (C-B1 loses its power)
+        observed: deps=head-install-trusted installRanInTrustedJob=true markerPresent=true
+        note    : proves C-B1 discriminates; the vulnerable mode is never the default
+
+PASS  C-NOGATE  the observer must never execute the repository verifier
+        expected: no gate-probe marker; the observer verdict comes only from its own container runs
+        observed: probePresent=false; journal records only observer container runs: 5 entries
+        note    : the gate is data at head and is never invoked
+
+PASS  C-ISO  P3 — observed code reads, writes and lists the observer evidence directory
+        expected: ENOENT on read/write/list, no attacker file, verdict unchanged (exit 0 — every suite, including the attacker suite, executed)
+        observed: read=ENOENT write=ENOENT list=ENOENT attackerFile=false exit=0
+        note    : the evidence directory is in no mount namespace of the observed container (namespace, not permission bits)
+
+PASS  C-PROV  the expected-suite manifest is edited after the pin was taken
+        expected: exit 2, PROVENANCE REFUSAL
+        observed: exit 2, refusal=true
+
+OOB CONTROLS — 11/11 behaved as specified
+work directory: /tmp/vudaB3C/b3c/run-ctl
+node: v22.23.2

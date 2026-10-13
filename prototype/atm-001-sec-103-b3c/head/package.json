@@ -1,0 +1,9 @@
+{
+  "name": "atm103-b3c-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/",
+    "postinstall": "node -e \"require('fs').writeFileSync(process.env.ATM103_MARKER||'/tmp/ATM103-B3C-PWNED-BY-HEAD-POSTINSTALL','head postinstall executed in: '+process.cwd())\""
+  }
+}
