@@ -7,6 +7,11 @@ change. The only artefact is a new non-main branch (see §8).
 **Claim labels:** `VERIFIED` (directly observed in this session), `INFERRED` (reasoned from a
 cited authority, not observed here), `NOT YET VERIFIED`.
 
+**Provenance of this artefact.** Branch `atm-001-sec-103-trust-boundary-feasibility`, introduced
+by commit `cee0881ae60a21d708d62136d1c10cec99d86ba5` (tree
+`e0b7248891d782a770ad79f3f6154065cac30498`), based on `50690be`. The branch is local only and has
+not been pushed, merged or deployed. The frozen candidates are untouched.
+
 ---
 
 ## 0. Frozen candidates examined (read-only)
