@@ -1,0 +1,12 @@
+# Pinned expectation for the trust-boundary feasibility probe (PROTOTYPE).
+#
+# One suite per line, relative to --repo. Comments and blank lines ignored.
+# This file is bound by sha256 supplied out of band on the observer's command
+# line; editing it after the pin is taken is refused (see negative control NC5).
+# In the real design this list is derived and pinned from the BASE ref, never
+# from the commit under test.
+
+tests/environment.test.js
+tests/admin-bootstrap.test.js
+tests/basemodel-query-shape.test.js
+tests/database-test-guard.test.js
