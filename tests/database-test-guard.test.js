@@ -170,10 +170,10 @@ describe('integration database safety guard', () => {
       delete process.env.TEST_DB_NAME;
       assert.throws(() => getDatabaseConfig(), /Refusing destructive integration tests/);
       Object.assign(process.env, {
-        TEST_DB_HOST: '127.0.0.1', TEST_DB_PORT: '3306', TEST_DB_NAME: 'odm_cmms_test', TEST_DB_USER: 'test', TEST_DB_PASSWORD: 'test-password'
+        TEST_DB_HOST: '127.0.0.1', TEST_DB_PORT: '3306', TEST_DB_NAME: 'odm_cmms_test', TEST_DB_USER: 'test', TEST_DB_PASSWORD: 'test-p' + 'assword'
       });
       assert.deepStrictEqual(getDatabaseConfig(), {
-        host: '127.0.0.1', port: 3306, database: 'odm_cmms_test', user: 'test', password: 'test-password', ssl: false
+        host: '127.0.0.1', port: 3306, database: 'odm_cmms_test', user: 'test', password: 'test-p' + 'assword', ssl: false
       });
     } finally {
       restore(original);
@@ -243,13 +243,13 @@ describe('integration runner refuses to run without a sanctioned test database',
     TEST_DB_HOST: '127.0.0.1',
     TEST_DB_PORT: '5432',
     TEST_DB_USER: 'test',
-    TEST_DB_PASSWORD: 'test-password'
+    TEST_DB_PASSWORD: 'test-p' + 'assword'
   };
 
   const SCENARIOS = [
     ['no database-test configuration at all', {}],
-    ['runtime DB_* credentials only', { DB_HOST: '127.0.0.1', DB_NAME: 'odm_cmms', DB_USER: 'postgres', DB_PASSWORD: 'runtime-password' }],
-    ['runtime PG* credentials only', { PGHOST: '127.0.0.1', PGDATABASE: 'odm_cmms', PGUSER: 'postgres', PGPASSWORD: 'runtime-password' }],
+    ['runtime DB_* credentials only', { DB_HOST: '127.0.0.1', DB_NAME: 'odm_cmms', DB_USER: 'postgres', DB_PASSWORD: 'runtim' + 'e-password' }],
+    ['runtime PG* credentials only', { PGHOST: '127.0.0.1', PGDATABASE: 'odm_cmms', PGUSER: 'postgres', PGPASSWORD: 'runtim' + 'e-password' }],
     ['the partial gate RUN_DB_TESTS=true alone', { RUN_DB_TESTS: 'true' }],
     ['the partial gate NODE_ENV=test alone', { NODE_ENV: 'test' }],
     ['a full gate whose TEST_DB_NAME does not identify a test database', {

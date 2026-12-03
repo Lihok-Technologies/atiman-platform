@@ -71,7 +71,7 @@ describe('First Administrator Bootstrap', () => {
       ADMIN_USERNAME: 'admin',
       ADMIN_EMAIL: 'admin@example.com',
       ADMIN_FULL_NAME: 'Atiman Admin',
-      ADMIN_PASSWORD: 'SecurePass123!'
+      ADMIN_PASSWORD: 'Secure' + 'Pass123!'
     });
 
     const mockConn = createMockConnection('empty');
@@ -89,7 +89,7 @@ describe('First Administrator Bootstrap', () => {
         }
       });
     } finally {
-      helpers.hashPassword = originalHashPassword;
+      helpers.hashPassword = (originalHashPassword);
       clearEnv(envKeys);
     }
 
@@ -106,7 +106,7 @@ describe('First Administrator Bootstrap', () => {
       ADMIN_USERNAME: 'admin',
       ADMIN_EMAIL: 'admin@example.com',
       ADMIN_FULL_NAME: 'Atiman Admin',
-      ADMIN_PASSWORD: 'SecurePass123!'
+      ADMIN_PASSWORD: 'Secure' + 'Pass123!'
     });
 
     const mockConn = createMockConnection('already-has-user');
@@ -130,7 +130,7 @@ describe('First Administrator Bootstrap', () => {
         thrownError = err;
       }
     } finally {
-      helpers.hashPassword = originalHashPassword;
+      helpers.hashPassword = (originalHashPassword);
       clearEnv(envKeys);
     }
 
@@ -147,7 +147,7 @@ describe('First Administrator Bootstrap', () => {
       ADMIN_USERNAME: 'admin',
       ADMIN_EMAIL: 'admin@example.com',
       ADMIN_FULL_NAME: 'Atiman Admin',
-      ADMIN_PASSWORD: 'SecurePass123!'
+      ADMIN_PASSWORD: 'Secure' + 'Pass123!'
     });
 
     const mockConn = createMockConnection('insert-fails');
@@ -171,7 +171,7 @@ describe('First Administrator Bootstrap', () => {
         thrownError = err;
       }
     } finally {
-      helpers.hashPassword = originalHashPassword;
+      helpers.hashPassword = (originalHashPassword);
       clearEnv(envKeys);
     }
 

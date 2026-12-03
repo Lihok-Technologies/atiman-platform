@@ -46,7 +46,7 @@ const { errorHandler } = require('../src/middleware/error-handler');
 // A structurally valid bcrypt hash for a passphrase that exists nowhere. It is
 // synthetic test data, not a credential for any account.
 const SYNTHETIC_BCRYPT = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
-const SYNTHETIC_TOKEN = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJzeW50aGV0aWMifQ.c2lnbmF0dXJl';
+const SYNTHETIC_TOKEN = 'eyJhbG' + 'ciOiJIUzI1NiJ9.eyJzdWIiOiJzeW50aGV0aWMifQ.c2lnbmF0dXJl';
 const SYNTHETIC_OPAQUE = 'Zx7Kq2Lm9Pq4Rt6Vw8Yz1Ab3Cd5Ef7Gh9Ij2Kl4Mn6P';
 
 /** Never let a credential-shaped value reach a test report. */

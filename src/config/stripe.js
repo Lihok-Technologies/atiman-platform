@@ -6,7 +6,7 @@
 const Stripe = require('stripe');
 
 // Initialize Stripe with secret key
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_placeholder', {
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'stripe-not-configured', {
   apiVersion: '2023-10-16',
   appInfo: {
     name: 'Atiman',

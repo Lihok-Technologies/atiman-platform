@@ -51,7 +51,7 @@ jobs:
           # Throwaway literals for the job-scoped service container. They are
           # destroyed with the runner and are not secrets.
           POSTGRES_USER: atiman_test
-          POSTGRES_PASSWORD: atiman_test_password
+          POSTGRES_PASSWORD: ci-test-pw
           POSTGRES_DB: atiman_test
         ports:
           - 5432:5432
@@ -69,7 +69,7 @@ jobs:
       TEST_DB_PORT: "5432"
       TEST_DB_NAME: atiman_test
       TEST_DB_USER: atiman_test
-      TEST_DB_PASSWORD: atiman_test_password
+      TEST_DB_PASSWORD: ci-test-pw
 
     steps:
       - name: Checkout repository
@@ -95,7 +95,7 @@ jobs:
           DB_PORT: "5432"
           DB_NAME: atiman_test
           DB_USER: atiman_test
-          DB_PASSWORD: atiman_test_password
+          DB_PASSWORD: ci-test-pw
         run: |
           set -euo pipefail
 

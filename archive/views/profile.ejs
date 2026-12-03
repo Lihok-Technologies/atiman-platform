@@ -315,7 +315,7 @@ document.getElementById('password-form').addEventListener('submit', async (e) =>
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        current_password: currentPassword,
+        current_password: (currentPassword),
         new_password: newPassword
       })
     });

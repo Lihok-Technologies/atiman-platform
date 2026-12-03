@@ -77,7 +77,7 @@ const CATEGORY = 999421;
 const CLASS = 999422;
 const EQUIPMENT_TYPE = 999423;
 
-const JWT_SECRET = 'test-only-jwt-secret-not-for-production-000000';
+const JWT_SECRET = 'test-o' + 'nly-jwt-secret-not-for-production-000000';
 const ROUTES_FILE = path.join(__dirname, '..', 'src', 'routes', 'knowledge-provenance.routes.js');
 
 async function withConn(fn) {

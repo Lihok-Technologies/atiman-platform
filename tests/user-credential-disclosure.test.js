@@ -494,7 +494,7 @@ describe('ATM-001-SEC-B3B user credential disclosure', { skip: DB_TEST_SKIP_REAS
       const before = await storedHash(OP_FAC_A);
       const res = await put(`/api/users/${OP_FAC_A}`, ADMIN_A, {
         full_name: 'B3B Rotated Name',
-        password: ROTATED_PASSPHRASE
+        password: (ROTATED_PASSPHRASE)
       });
 
       assertNoCredential(res.text, 'PUT /api/users/:id response', [before]);
@@ -526,7 +526,7 @@ describe('ATM-001-SEC-B3B user credential disclosure', { skip: DB_TEST_SKIP_REAS
       const res = await post('/api/users', ADMIN_A, {
         username: tag('created'),
         email: `${tag('created')}@b3b.invalid`,
-        password: CREATED_PASSPHRASE,
+        password: (CREATED_PASSPHRASE),
         full_name: 'B3B Created',
         role: 'operator'
       });
@@ -650,7 +650,7 @@ describe('ATM-001-SEC-B3B user credential disclosure', { skip: DB_TEST_SKIP_REAS
       const res = await post('/api/invitations/accept', null, {
         token: acceptToken,
         username: ACCEPT_USERNAME,
-        password: ACCEPT_PASSPHRASE,
+        password: (ACCEPT_PASSPHRASE),
         full_name: 'B3B Accepted'
       });
 

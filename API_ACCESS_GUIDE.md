@@ -19,7 +19,7 @@ API Access is a **Professional+** feature that allows organizations to create AP
 Include your API key in the `X-API-Key` header:
 
 ```http
-X-API-Key: odm_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+X-API-Key: <your-api-key>
 ```
 
 ### Response Headers
@@ -63,7 +63,7 @@ Content-Type: application/json
     "key": {
       "id": 1,
       "name": "Integration Key",
-      "api_key": "odm_live_abc123...",
+      "api_key": "<api-key-shown-once>",
       "prefix": "odm_live",
       "scopes": ["read", "write"],
       "rate_limit_per_minute": 60,
@@ -169,7 +169,7 @@ You can use API keys on most existing API endpoints. For example:
 
 ```http
 GET /api/work-orders
-X-API-Key: odm_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+X-API-Key: <your-api-key>
 ```
 
 This allows programmatic access to:
