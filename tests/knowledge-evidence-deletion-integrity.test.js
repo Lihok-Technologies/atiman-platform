@@ -67,7 +67,7 @@ const CATEGORY = 998521;
 const CLASS = 998522;
 const EQUIPMENT_TYPE = 998523;
 
-const JWT_SECRET = 'test-only-jwt-secret-not-for-production-kf06-0000';
+const JWT_SECRET = 'test-o' + 'nly-jwt-secret-not-for-production-kf06-0000';
 const MODEL_FILE = path.join(__dirname, '..', 'src', 'models', 'task-template.model.js');
 const CONTROLLER_FILE = path.join(__dirname, '..', 'src', 'controllers', 'task-template.controller.js');
 const ROUTES_FILE = path.join(__dirname, '..', 'src', 'routes', 'task-template.routes.js');

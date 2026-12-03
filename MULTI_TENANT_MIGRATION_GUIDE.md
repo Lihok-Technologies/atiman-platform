@@ -133,7 +133,7 @@ After login, the JWT token contains:
       "role": "admin",
       ...
     },
-    "token": "eyJhbGciOiJIUzI1NiIs...",
+    "token": "<jwt-token>",
     "organization_id": 1
   }
 }

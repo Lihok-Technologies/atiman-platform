@@ -658,7 +658,7 @@ curl http://localhost:3000/api/industries
 
 # Test clone endpoint (requires auth)
 curl -X POST http://localhost:3000/api/task-templates/1/clone \
-  -H "Authorization: Bearer YOUR_TOKEN"
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 ## Industries Reference

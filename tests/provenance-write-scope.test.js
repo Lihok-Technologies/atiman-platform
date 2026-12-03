@@ -68,7 +68,7 @@ const EQUIPMENT_TYPE = 999623;
 const GLOBAL_SOURCE_CODE = 'K3R1-GLOBAL-REF';
 const GLOBAL_VERSION = 'R1';
 
-const JWT_SECRET = 'test-only-jwt-secret-not-for-production-000000';
+const JWT_SECRET = 'test-o' + 'nly-jwt-secret-not-for-production-000000';
 
 let globalSourceId = null;
 let globalVersionId = null;

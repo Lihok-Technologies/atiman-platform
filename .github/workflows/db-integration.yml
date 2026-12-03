@@ -23,6 +23,18 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+# CI-RECOVERY-01. ADDED. This repository had no `concurrency` group. It is keyed
+# on the EVENT plus the head repository and ref, matching the Lihok Media pattern:
+# a `push` run and a `pull_request` run for the SAME branch must never cancel each
+# other, because a cancelled check-run attached to a pull-request head reads as a
+# missing gate. Supersession happens only WITHIN one event.
+#
+# COST: this repository is PUBLIC, so GitHub Actions minutes are free. The added
+# scanning job therefore costs no metered minutes.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -39,7 +51,7 @@ jobs:
           # Throwaway literals for the job-scoped service container. They are
           # destroyed with the runner and are not secrets.
           POSTGRES_USER: atiman_test
-          POSTGRES_PASSWORD: atiman_test_password
+          POSTGRES_PASSWORD: ci-test-pw
           POSTGRES_DB: atiman_test
         ports:
           - 5432:5432
@@ -57,7 +69,7 @@ jobs:
       TEST_DB_PORT: "5432"
       TEST_DB_NAME: atiman_test
       TEST_DB_USER: atiman_test
-      TEST_DB_PASSWORD: atiman_test_password
+      TEST_DB_PASSWORD: ci-test-pw
 
     steps:
       - name: Checkout repository
@@ -83,7 +95,7 @@ jobs:
           DB_PORT: "5432"
           DB_NAME: atiman_test
           DB_USER: atiman_test
-          DB_PASSWORD: atiman_test_password
+          DB_PASSWORD: ci-test-pw
         run: |
           set -euo pipefail
 
@@ -99,3 +111,46 @@ jobs:
 
       - name: Run sanctioned database integration tests
         run: npm run test:integration
+
+  # ---------------------------------------------------------------------------
+  # CI-RECOVERY-01. ADDED job. Nothing above this line was changed.
+  #
+  # Two independent, fail-closed secret controls, ported verbatim from the
+  # qualified implementation merged in lihok-media at 6df708c. Both exit 2 —
+  # never 0 — when they cannot run, so a broken scan fails the job instead of
+  # reporting a clean result. Format-based and entropy-based detection are
+  # complementary: running only one would lose coverage.
+  #
+  # `fetch-depth: 0` is REQUIRED: both controls scan COMMITTED HISTORY, and a
+  # shallow clone hides a secret that was committed and later deleted — exactly
+  # the credential that still works.
+  #
+  # COST: this repository is PUBLIC, so GitHub Actions minutes for this job are
+  # free; the only cost is a few seconds of runner time and a 5 MB digest-verified
+  # gitleaks download.
+  # ---------------------------------------------------------------------------
+  secret-scan:
+    name: Secret scan (fail-closed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Format-based scan of committed history and tree
+        run: bash scripts/scan-secrets.sh .
+      - name: Entropy-aware gitleaks scan (pinned, digest-verified)
+        # `if: always()` keeps the second signal visible when the first finds
+        # something; one red job still reports BOTH results.
+        if: always()
+        run: |
+          REG="docs/security/GITLEAKS-GOVERNED-EXCEPTIONS.txt"
+          if [ -f "$REG" ]; then
+            bash scripts/gitleaks-scan.sh . --governed-exceptions "$REG"
+          else
+            bash scripts/gitleaks-scan.sh .
+          fi

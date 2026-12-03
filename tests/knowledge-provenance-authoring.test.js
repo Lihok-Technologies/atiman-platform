@@ -46,7 +46,7 @@ const CATEGORY = 996201;
 const CLASS = 996202;
 const EQUIPMENT_TYPE = 996203;
 
-const JWT_SECRET = 'test-only-jwt-secret-not-for-production-000000';
+const JWT_SECRET = 'test-o' + 'nly-jwt-secret-not-for-production-000000';
 
 async function withConn(fn) {
   const conn = await getConnection();

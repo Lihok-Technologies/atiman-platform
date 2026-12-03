@@ -94,7 +94,7 @@ if exist ".env" (
         echo DB_PASSWORD=%DB_PASS%
         echo.
         echo # Security
-        echo JWT_SECRET=change-this-in-production-12345
+        echo JWT_SECRET=change-me
         echo JWT_EXPIRES_IN=24h
     ) > .env
     
