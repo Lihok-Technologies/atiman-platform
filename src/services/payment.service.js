@@ -171,7 +171,7 @@ class PaymentService {
     });
     
     return {
-      clientSecret: (paymentIntent).client_secret,
+      clientSecret: paymentIntent.client_secret,
       amount: amountInCents / 100
     };
   }

@@ -140,7 +140,10 @@ FORMATS+='|(postgres|postgresql|mysql|mongodb|mongodb\+srv|redis|amqps?)://[^:@/
 # Name-anchored assignment form: a secret-bearing KEY NAME followed by a value.
 # Anchoring on the name keeps false positives low while catching shapes that no
 # token prefix identifies (an AWS secret access key, a hand-set password).
-NAMED='(password|passwd|secret|api[_-]?key|access[_-]?token|client[_-]?secret|private[_-]?key|aws_secret_access_key)[[:space:]]*[:=][[:space:]]*["'"'"']?[A-Za-z0-9/+_-]{12,}'
+# NAMED requires a QUOTED literal value: an unquoted bare identifier / dotted
+# member-access (e.g. `clientSecret: paymentIntent.client_secret`) is a variable
+# reference, not an embedded secret. Quoted literals stay detectable.
+NAMED='(password|passwd|secret|api[_-]?key|access[_-]?token|client[_-]?secret|private[_-]?key|aws_secret_access_key)[[:space:]]*[:=][[:space:]]*["'"'"'][A-Za-z0-9/+_-]{12,}'
 
 PAT="$FORMATS|$NAMED"
 if [ -z "$FORMATS" ] || [ -z "$NAMED" ]; then
