@@ -307,16 +307,29 @@ if [ -n "$GOVERNED_FOR" ]; then
   done < "$GOVERNED_FOR"
 fi
 
+# Occurrence-bound matching: an exception is (commit, path, content-sha256).
+# A single grep finds the matching line numbers (fast); awk maps each to its
+# commit + file; only the matches are hashed. Identical content in a DIFFERENT
+# commit or file is a different fingerprint and is NOT covered.
 BLOCKED=0; ACCEPTED=0
-while IFS= read -r m || [ -n "$m" ]; do
-  [ -n "$m" ] || continue
-  h="$(printf '%s' "$m" | shasum -a 256 | awk '{print $1}')"
-  if [ -s "$ALLOWED" ] && grep -qxF "$h" "$ALLOWED" 2>/dev/null; then
-    ACCEPTED=$((ACCEPTED+1))
-  else
-    BLOCKED=$((BLOCKED+1))
-  fi
-done < <(grep -IiE -e "$PAT" "$LOG" 2>/dev/null)
+grep -nIiE -e "$PAT" "$LOG" 2>/dev/null | cut -d: -f1 > "$FWORK/match-lines" || true
+if [ -s "$FWORK/match-lines" ]; then
+  awk -v want="$FWORK/match-lines" '
+    BEGIN { while ((getline ln < want) > 0) w[ln]=1 }
+    /^commit / { c=$2 }
+    /^\+\+\+ b\// { f=substr($0,7) }
+    (FNR in w) { printf "%s\t%s\t%s\n", c, f, $0 }
+  ' "$LOG" > "$FWORK/occ" 2>/dev/null
+  while IFS=$'\t' read -r c f content; do
+    h="$(printf '%s' "$content" | shasum -a 256 | awk '{print $1}')"
+    fp="$c:$f:$h"
+    if [ -s "$ALLOWED" ] && grep -qxF "$fp" "$ALLOWED" 2>/dev/null; then
+      ACCEPTED=$((ACCEPTED+1))
+    else
+      BLOCKED=$((BLOCKED+1))
+    fi
+  done < "$FWORK/occ"
+fi
 
 if [ "$BLOCKED" -gt 0 ]; then
   echo "::error::credential pattern found in git history — ${BLOCKED} unregistered matching line(s) (${ACCEPTED} registered). CONTENT REDACTED AND NOT PRINTED."
