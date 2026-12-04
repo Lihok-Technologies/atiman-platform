@@ -319,8 +319,17 @@ if [ -n "$GOVERNED_FOR" ]; then
   # "authority" field can never substitute for cryptographic approval.
   GOV_SIG="${GOVERNED_FOR}.sig"
   [ -f "$GOV_SIG" ] || die2 "--governed-exceptions '$GOVERNED_FOR' has no detached signature '$GOV_SIG'. An unsigned register is not an exception mechanism. FAILING CLOSED (D-16)."
-  OWNER_ALLOWED_SIGNERS="${OWNER_ALLOWED_SIGNERS:-$ROOT/docs/governance/owner-allowed-signers}"
-  [ -f "$OWNER_ALLOWED_SIGNERS" ] || die2 "OWNER allowed-signers file '$OWNER_ALLOWED_SIGNERS' is missing; cannot verify the register. FAILING CLOSED (D-16)."
+  # R3 trust-anchor: read the allowed-signers from the BASE branch, NEVER the
+  # candidate tree, so a candidate cannot substitute its own trust anchor and
+  # self-authorize a signed register.
+  OWNER_ALLOWED_SIGNERS="${OWNER_ALLOWED_SIGNERS:-}"
+  if [ -z "$OWNER_ALLOWED_SIGNERS" ]; then
+    OWNER_ALLOWED_SIGNERS="$WORK/owner-allowed-signers"
+    if ! git -C "$ROOT" show origin/main:docs/governance/owner-allowed-signers > "$OWNER_ALLOWED_SIGNERS" 2>/dev/null; then
+      die2 "trust anchor origin/main:docs/governance/owner-allowed-signers is missing; cannot verify the register. FAILING CLOSED (D-16/R3)."
+    fi
+  fi
+  [ -s "$OWNER_ALLOWED_SIGNERS" ] || die2 "trust anchor '$OWNER_ALLOWED_SIGNERS' is empty. FAILING CLOSED (D-16/R3)."
   if ! ssh-keygen -Y verify -f "$OWNER_ALLOWED_SIGNERS" -I lihok-owner -n lihok-governed-exceptions -s "$GOV_SIG" < "$GOVERNED_FOR" >/dev/null 2>&1; then
     die2 "--governed-exceptions '$GOVERNED_FOR' signature verification FAILED. The register must be detached-signed by the OWNER (principal lihok-owner, namespace lihok-governed-exceptions). FAILING CLOSED (D-16)."
   fi
