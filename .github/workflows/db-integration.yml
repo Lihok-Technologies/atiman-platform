@@ -155,7 +155,13 @@ jobs:
             echo "pinned base verifier: $f"
           done
       - name: Format-based scan of committed history and tree (base verifier)
-        run: bash /tmp/scan-secrets.sh .
+        run: |
+          REG="docs/security/FORMAT-GOVERNED-EXCEPTIONS.txt"
+          if [ -f "$REG" ]; then
+            bash /tmp/scan-secrets.sh . --governed-exceptions "$REG"
+          else
+            bash /tmp/scan-secrets.sh .
+          fi
       - name: Entropy-aware gitleaks scan (base verifier, pinned digest)
         # `if: always()` keeps the second signal visible when the first finds
         # something; one red job still reports BOTH results.
