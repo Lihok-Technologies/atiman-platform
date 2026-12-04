@@ -6,3 +6,4 @@
 /scripts/gitleaks-scan.sh              @estrangender26 @loox01
 /docs/governance/owner-allowed-signers @estrangender26 @loox01
 /docs/security/                        @estrangender26 @loox01
+/.github/CODEOWNERS   @estrangender26 @loox01
