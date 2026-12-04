@@ -140,10 +140,13 @@ FORMATS+='|(postgres|postgresql|mysql|mongodb|mongodb\+srv|redis|amqps?)://[^:@/
 # Name-anchored assignment form: a secret-bearing KEY NAME followed by a value.
 # Anchoring on the name keeps false positives low while catching shapes that no
 # token prefix identifies (an AWS secret access key, a hand-set password).
-# NAMED requires a QUOTED literal value: an unquoted bare identifier / dotted
-# member-access (e.g. `clientSecret: paymentIntent.client_secret`) is a variable
-# reference, not an embedded secret. Quoted literals stay detectable.
-NAMED='(password|passwd|secret|api[_-]?key|access[_-]?token|client[_-]?secret|private[_-]?key|aws_secret_access_key)[[:space:]]*[:=][[:space:]]*["'"'"'][A-Za-z0-9/+_-]{12,}'
+# NAMED keeps the ORIGINAL optional-quote form so unquoted credentials in ENV,
+# YAML, JSON, shell and batch files are still detected. The single false positive
+# (a dotted member-access VALUE, e.g. `clientSecret: paymentIntent.client_secret`)
+# is excluded by NAMED_SAFE below, not by restricting the value to quoted text.
+NAMED='(password|passwd|secret|api[_-]?key|access[_-]?token|client[_-]?secret|private[_-]?key|aws_secret_access_key)[[:space:]]*[:=][[:space:]]*["'"'"']?[A-Za-z0-9/+_-]{12,}'
+# A dotted member-access after the key is a variable reference, not a literal.
+NAMED_SAFE='(password|passwd|secret|api[_-]?key|access[_-]?token|client[_-]?secret|private[_-]?key|aws_secret_access_key)[[:space:]]*[:=][[:space:]]*\(?[A-Za-z_][A-Za-z0-9_]*\)?\.[A-Za-z_]'
 
 PAT="$FORMATS|$NAMED"
 if [ -z "$FORMATS" ] || [ -z "$NAMED" ]; then
@@ -314,14 +317,14 @@ fi
 # grep/awk error is never treated as "clean". File resets per commit; a deletion
 # binds to its --- a/ path (the +++ side is /dev/null).
 BLOCKED=0; ACCEPTED=0
-grep -nIiE -e "$PAT" "$LOG" 2>/dev/null | cut -d: -f1 > "$FWORK/match-lines"
+grep -nIiE -e "$PAT" "$LOG" 2>/dev/null | grep -vIiE -e "$NAMED_SAFE" | cut -d: -f1 > "$FWORK/match-lines"
 GRC=$?
 if [ "$GRC" -ge 2 ]; then
   die2 "history scan could not run (grep rc=$GRC). FAILING CLOSED."
 fi
 # R2: a failed pipeline component can leave the match list empty/short while grep
 # matched. Cross-check the count so an extraction error is never "clean".
-EXPECTED="$(grep -cIiE -e "$PAT" "$LOG" 2>/dev/null)"
+EXPECTED="$(grep -IiE -e "$PAT" "$LOG" 2>/dev/null | grep -vIiE -e "$NAMED_SAFE" | wc -l | tr -d ' ')"
 CRC=$?
 if [ "$CRC" -ge 2 ]; then
   die2 "history scan could not run (grep -c rc=$CRC). FAILING CLOSED."
