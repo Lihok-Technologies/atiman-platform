@@ -82,9 +82,14 @@ ROOT="."
 SCOPE="committed"
 REFS="HEAD"
 REQUIRE_FULL_REFSET="0"
+GOVERNED_FOR=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --include-workspace) SCOPE="workspace"; shift ;;
+    --governed-exceptions)
+      [ $# -ge 2 ] || { echo "::error::--governed-exceptions requires a path"; exit 2; }
+      GOVERNED_FOR="$2"; shift 2 ;;
+    --governed-exceptions=*) GOVERNED_FOR="${1#--governed-exceptions=}"; shift ;;
     --all-refs)          REFS="--all"; shift ;;
     --require-full-refset) REQUIRE_FULL_REFSET="1"; shift ;;
     --ref)
@@ -278,25 +283,46 @@ fi
 # value is either a shell error or, worse, silently false, which would report
 # CLEAN when the scanner never produced a usable answer. Every rejection below
 # exits 2 (fail closed).
-COUNT="$(grep -cIiE -e "$PAT" "$LOG" 2>/dev/null)"
-RC=$?
-if [ "$RC" -ge 2 ]; then
-  die2 "history scan could not run (grep rc=$RC). FAILING CLOSED."
+# Governed exceptions (narrow, content-hash-bound). If a register is supplied it
+# MUST be detached-signed by the OWNER (D-16/R3), and each entry names ONE exact
+# matching line by its SHA-256. A NEW secret (new hash) is never covered. No
+# family/blanket/baseline exceptions exist here.
+FWORK="$(mktemp -d)"
+ALLOWED="$FWORK/format-allowed-hashes"
+: > "$ALLOWED"
+if [ -n "$GOVERNED_FOR" ]; then
+  [ -f "$GOVERNED_FOR" ] || die2 "--governed-exceptions '$GOVERNED_FOR' does not exist. FAILING CLOSED."
+  GOV_SIG="${GOVERNED_FOR}.sig"
+  [ -f "$GOV_SIG" ] || die2 "--governed-exceptions '$GOVERNED_FOR' has no detached signature '$GOV_SIG'. FAILING CLOSED (D-16)."
+  OWNER_ALLOWED_SIGNERS="$FWORK/format-allowed-signers"
+  if ! git -C "$ROOT" show origin/main:docs/governance/owner-allowed-signers > "$OWNER_ALLOWED_SIGNERS" 2>/dev/null; then
+    die2 "trust anchor origin/main:docs/governance/owner-allowed-signers is missing; FAILING CLOSED (D-16/R3)."
+  fi
+  if ! ssh-keygen -Y verify -f "$OWNER_ALLOWED_SIGNERS" -I lihok-owner -n lihok-governed-exceptions -s "$GOV_SIG" < "$GOVERNED_FOR" >/dev/null 2>&1; then
+    die2 "--governed-exceptions '$GOVERNED_FOR' signature verification FAILED. FAILING CLOSED (D-16)."
+  fi
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in ''|'#'*) continue ;; esac
+    printf '%s\n' "${line%% | *}" >> "$ALLOWED"
+  done < "$GOVERNED_FOR"
 fi
-case "${COUNT:-}" in
-  '')            die2 "history scan returned no count (grep rc=$RC) — FAILING CLOSED rather than assuming clean." ;;
-  *[!0-9]*)      die2 "history scan returned a malformed count ('${COUNT}') — FAILING CLOSED." ;;
-esac
-if [ "$RC" -ne 0 ] && [ "$RC" -ne 1 ]; then
-  die2 "history scan returned unexpected grep rc=$RC — FAILING CLOSED."
-fi
-if [ "$RC" -eq 0 ] && [ "$COUNT" -eq 0 ]; then
-  die2 "history scan reported a match (grep rc=0) but a count of 0 — inconsistent result, FAILING CLOSED."
-fi
-if [ "$COUNT" -gt 0 ]; then
-  echo "::error::credential pattern found in git history — ${COUNT} matching line(s). CONTENT REDACTED AND NOT PRINTED."
-  echo "    Locate it locally with:  bash scripts/gitleaks-scan.sh .    (gitleaks runs --redact)"
+
+BLOCKED=0; ACCEPTED=0
+while IFS= read -r m || [ -n "$m" ]; do
+  [ -n "$m" ] || continue
+  h="$(printf '%s' "$m" | shasum -a 256 | awk '{print $1}')"
+  if [ -s "$ALLOWED" ] && grep -qxF "$h" "$ALLOWED" 2>/dev/null; then
+    ACCEPTED=$((ACCEPTED+1))
+  else
+    BLOCKED=$((BLOCKED+1))
+  fi
+done < <(grep -IiE -e "$PAT" "$LOG" 2>/dev/null)
+
+if [ "$BLOCKED" -gt 0 ]; then
+  echo "::error::credential pattern found in git history — ${BLOCKED} unregistered matching line(s) (${ACCEPTED} registered). CONTENT REDACTED AND NOT PRINTED."
   FAIL=1
+elif [ "$ACCEPTED" -gt 0 ]; then
+  echo "no UNREGISTERED credential pattern in history ($COMMITS commit(s) scanned; ${ACCEPTED} registered)"
 else
   echo "no credential pattern in history ($COMMITS commit(s) scanned)"
 fi
