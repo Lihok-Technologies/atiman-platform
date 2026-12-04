@@ -307,20 +307,30 @@ if [ -n "$GOVERNED_FOR" ]; then
   done < "$GOVERNED_FOR"
 fi
 
-# Occurrence-bound matching: an exception is (commit, path, content-sha256).
-# A single grep finds the matching line numbers (fast); awk maps each to its
-# commit + file; only the matches are hashed. Identical content in a DIFFERENT
-# commit or file is a different fingerprint and is NOT covered.
+# Occurrence-bound matching: (commit, path, content-sha256). Fail-closed: a
+# grep/awk error is never treated as "clean". File resets per commit; a deletion
+# binds to its --- a/ path (the +++ side is /dev/null).
 BLOCKED=0; ACCEPTED=0
-grep -nIiE -e "$PAT" "$LOG" 2>/dev/null | cut -d: -f1 > "$FWORK/match-lines" || true
+grep -nIiE -e "$PAT" "$LOG" 2>/dev/null | cut -d: -f1 > "$FWORK/match-lines"
+GRC=$?
+if [ "$GRC" -ge 2 ]; then
+  die2 "history scan could not run (grep rc=$GRC). FAILING CLOSED."
+fi
 if [ -s "$FWORK/match-lines" ]; then
   awk -v want="$FWORK/match-lines" '
     BEGIN { while ((getline ln < want) > 0) w[ln]=1 }
-    /^commit / { c=$2 }
-    /^\+\+\+ b\// { f=substr($0,7) }
-    (FNR in w) { printf "%s\t%s\t%s\n", c, f, $0 }
-  ' "$LOG" > "$FWORK/occ" 2>/dev/null
+    /^commit / { c=$2; f="" }
+    /^--- a\// { f=substr($0,7) }
+    /^\+\+\+ b\// { p=substr($0,7); if (p != "/dev/null") f=p }
+    (FNR in w) { printf "%s\t%s\t%s\n", c, (f=="" ? "(none)" : f), $0 }
+  ' "$LOG" > "$FWORK/occ"
+  ARC=$?
+  if [ "$ARC" -ne 0 ]; then
+    die2 "occurrence extraction failed (awk rc=$ARC). FAILING CLOSED."
+  fi
   while IFS=$'\t' read -r c f content; do
+    [ "$c" = "(none)" ] && c=""
+    [ "$f" = "(none)" ] && f=""
     h="$(printf '%s' "$content" | shasum -a 256 | awk '{print $1}')"
     fp="$c:$f:$h"
     if [ -s "$ALLOWED" ] && grep -qxF "$fp" "$ALLOWED" 2>/dev/null; then
