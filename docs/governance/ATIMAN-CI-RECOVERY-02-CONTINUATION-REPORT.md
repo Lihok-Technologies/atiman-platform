@@ -86,8 +86,11 @@ Gitleaks **8.30.1** acquired via the script's own pinned, digest-verified, zero-
 - **Format:** 102 findings in history, **committed tree clean** (VERIFIED exactly).
 - **No credential value was printed** (both scanners redact).
 
-**Unresolved:** the historical Stripe token (finding #4) is a genuine historical exposure requiring OWNER
-review/rotation decision — an OWNER-reserved security decision, not activated here.
+**Corrected (C-1):** the historical Stripe token (finding #4) is the literal **placeholder**
+`sk_test_placeholder…` (test-mode, synthetic) — **not** a real credential, and current `src/config/stripe.js`
+is env-driven (`process.env.STRIPE_SECRET_KEY`). A prior draft called it a "genuine historical exposure
+requiring rotation"; that was an overclaim and is withdrawn. No rotation is required; the only action is
+replacing the placeholder with an env-required value (already done in the current tree).
 
 ## 8. Canary / CI controls
 
@@ -123,7 +126,7 @@ minutes consumed.
 
 ## 13. Genuine remaining OWNER decisions
 
-1. **Historical Stripe token** (#4) — review/rotation decision (OWNER-reserved).
+1. **Historical Stripe placeholder** (#4) — corrected: synthetic test-mode placeholder, no rotation needed.
 2. Trust anchor must be established on `origin/main` before a register is accepted (fail-closed).
 3. **Independent review** of the CI and product candidates.
 4. Unchanged: PR #123 merge; SEC-107 HOLD; onboarding policy.
@@ -133,7 +136,7 @@ minutes consumed.
 I closed the hole where an unsigned "exception list" could silence the secret scanner, and I proved it with
 throwaway test keys — a valid signature passes, a tampered list or someone else's key fails. I also restored
 the real scanner: it found exactly the 5 reported leaks, all in old commits, and the current code is clean.
-Four are test/doc examples; one is an old Stripe token that needs your decision. I did not push, merge,
+Four are test/doc examples; one is an old Stripe *placeholder* (synthetic), not a real key. I did not push, merge,
 deploy, sign with your key, or spend anything.
 
 ## 15. ONE NEXT ACTION
