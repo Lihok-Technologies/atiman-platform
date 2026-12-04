@@ -316,6 +316,20 @@ GRC=$?
 if [ "$GRC" -ge 2 ]; then
   die2 "history scan could not run (grep rc=$GRC). FAILING CLOSED."
 fi
+# R2: a failed pipeline component can leave the match list empty/short while grep
+# matched. Cross-check the count so an extraction error is never "clean".
+EXPECTED="$(grep -cIiE -e "$PAT" "$LOG" 2>/dev/null)"
+CRC=$?
+if [ "$CRC" -ge 2 ]; then
+  die2 "history scan could not run (grep -c rc=$CRC). FAILING CLOSED."
+fi
+case "${EXPECTED:-}" in
+  ''|*[!0-9]*) die2 "history scan returned no count. FAILING CLOSED." ;;
+esac
+ACTUAL="$(wc -l < "$FWORK/match-lines" | tr -d ' ')"
+if [ "${ACTUAL:-0}" -lt "$EXPECTED" ]; then
+  die2 "match-line extraction lost lines (${ACTUAL:-0} of $EXPECTED). FAILING CLOSED."
+fi
 if [ -s "$FWORK/match-lines" ]; then
   awk -v want="$FWORK/match-lines" '
     BEGIN { while ((getline ln < want) > 0) w[ln]=1 }
