@@ -4,6 +4,11 @@ package-lock.json
 yarn.lock
 pnpm-lock.yaml
 
+# ATM-001-SEC-103-B3-C: the fixture's head lockfile is COMMITTED ON PURPOSE. The M2 control runs
+# `npm ci` against it in the trusted job; without it `npm ci` exits EUSAGE and the control cannot
+# reproduce the 11/11 result it claims. Negate the blanket rule above for this one file only.
+!prototype/atm-001-sec-103-b3c/head/package-lock.json
+
 # Environment variables
 .env
 .env.local

@@ -174,10 +174,17 @@ function dependencyStep() {
     cwd: work, encoding: 'utf8', timeout: 300000,
     env: { ...process.env, ATM103_MARKER: PWNED_MARKER }
   });
+  // FAIL CLOSED. A non-zero `npm ci` performed NO install, so the trusted job must not be reported
+  // as having installed anything. Before this check the field was `true` unconditionally: a missing
+  // lockfile made `npm ci` exit EUSAGE, and M2 still read `installRanInTrustedJob=true
+  // markerPresent=false` — a state that never existed. The control now loses for the right reason.
+  const installed = res.status === 0;
   return {
-    mode: DEPS_MODE, installRanInTrustedJob: true,
+    mode: DEPS_MODE, installRanInTrustedJob: installed,
     status: res.status,
-    note: 'VULNERABLE VARIANT: head lockfile installed in the TRUSTED job (fires PR postinstall)'
+    note: installed
+      ? 'VULNERABLE VARIANT: head lockfile installed in the TRUSTED job (fires PR postinstall)'
+      : 'VULNERABLE VARIANT: `npm ci` FAILED in the trusted job, so no install ran (fail closed)'
   };
 }
 const deps = dependencyStep();
