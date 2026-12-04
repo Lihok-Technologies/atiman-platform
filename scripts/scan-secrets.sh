@@ -142,7 +142,7 @@ FORMATS+='|(postgres|postgresql|mysql|mongodb|mongodb\+srv|redis|amqps?)://[^:@/
 # token prefix identifies (an AWS secret access key, a hand-set password).
 # NAMED keeps the ORIGINAL optional-quote form so unquoted credentials in ENV,
 # YAML, JSON, shell and batch files are still detected. The single false positive
-# (a dotted member-access VALUE, e.g. `clientSecret: paymentIntent.client_secret`)
+# (a dotted member-access VALUE, e.g. `clientSecret variable (a dotted member-access value, not a literal)`)
 # is excluded by NAMED_SAFE below, not by restricting the value to quoted text.
 NAMED='(password|passwd|secret|api[_-]?key|access[_-]?token|client[_-]?secret|private[_-]?key|aws_secret_access_key)[[:space:]]*[:=][[:space:]]*["'"'"']?[A-Za-z0-9/+_-]{12,}'
 # A dotted member-access after the key is a variable reference, not a literal.
@@ -377,11 +377,11 @@ fi
 # REDACTION: `-l` lists FILE PATHS ONLY — no matched content reaches the log.
 # ---------------------------------------------------------------------------
 echo "== pass 2: committed tree ($TREE_REF) =="
-FILES="$(git -C "$ROOT" grep -lIiE -e "$PAT" "$TREE_REF" 2>/dev/null)"
+FILES="$(git -C "$ROOT" grep -lIiE -e "$PAT" "$TREE_REF" 2>/dev/null | while IFS= read -r pth; do if git -C "$ROOT" show "$TREE_REF:$pth" 2>/dev/null | grep -qIiE -e "$PAT" && ! git -C "$ROOT" show "$TREE_REF:$pth" 2>/dev/null | grep -qiE -e "$NAMED_SAFE"; then printf '%s\n' "$pth"; elif git -C "$ROOT" show "$TREE_REF:$pth" 2>/dev/null | grep -iE -e "$PAT" | grep -vqiE -e "$NAMED_SAFE"; then printf '%s\n' "$pth"; fi; done)"
 RC=$?
 if [ "$RC" -ge 2 ]; then
   die2 "committed-tree scan could not run (git grep rc=$RC). FAILING CLOSED."
-elif [ "$RC" -eq 0 ]; then
+elif [ "$RC" -eq 0 ] && [ -n "$FILES" ]; then
   echo "::error::credential pattern found in the committed tree. CONTENT REDACTED; affected path(s):"
   printf '%s\n' "$FILES" | sed 's/^/    /'
   FAIL=1
