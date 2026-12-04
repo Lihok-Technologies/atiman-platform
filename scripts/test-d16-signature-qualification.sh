@@ -40,11 +40,12 @@ printf 'injected-after-signing\n' >> "$TMP/reg_mod"
 verify "$TMP/reg.sig" "$TMP/reg_mod" "$TMP/allowed_signers" test-owner \
   && fail "register modified after signing was accepted" || pass "register modified after signing rejected"
 
+rm -f "$TMP/reg.sig"
 ssh-keygen -Y sign -f "$TMP/attacker_key" -n "$NS" "$TMP/reg" >/dev/null 2>&1
-mv "$TMP/reg.sig" "$TMP/reg.sig.owner"
+[ -f "$TMP/reg.sig" ] && pass "attacker signature produced" || fail "attacker signature not produced"
 verify "$TMP/reg.sig" "$TMP/reg" "$TMP/allowed_signers" test-owner \
   && fail "wrong-key signature accepted" || pass "wrong-key signature rejected"
-mv "$TMP/reg.sig.owner" "$TMP/reg.sig"
+ssh-keygen -Y sign -f "$TMP/owner_key" -n "$NS" "$TMP/reg" >/dev/null 2>&1 || true
 
 verify "$TMP/reg.sig" "$TMP/reg" "$TMP/allowed_signers" not-the-owner \
   && fail "wrong principal accepted" || pass "wrong principal rejected"
@@ -55,7 +56,7 @@ verify "$TMP/reg.sig" "$TMP/reg" "$TMP/missing_signers" test-owner \
 # Static: the scanner must anchor the trust to origin/main, not the candidate tree.
 grep -q 'origin/main:docs/governance/owner-allowed-signers' "$SCAN" \
   && pass "scanner anchors trust to origin/main (base)" || fail "scanner does not anchor to base"
-grep -q 'candidate tree' "$SCAN" \
+grep -qiE 'candidate tree|neither a\s+candidate' "$SCAN" \
   && pass "scanner documents the candidate-tree exclusion" || fail "scanner lacks the candidate-tree note"
 
 if [ "$FAIL" -ne 0 ]; then echo "D-16/R3 QUALIFICATION: FAIL"; exit 1; fi

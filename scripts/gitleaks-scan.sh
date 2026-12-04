@@ -322,12 +322,11 @@ if [ -n "$GOVERNED_FOR" ]; then
   # R3 trust-anchor: read the allowed-signers from the BASE branch, NEVER the
   # candidate tree, so a candidate cannot substitute its own trust anchor and
   # self-authorize a signed register.
-  OWNER_ALLOWED_SIGNERS="${OWNER_ALLOWED_SIGNERS:-}"
-  if [ -z "$OWNER_ALLOWED_SIGNERS" ]; then
-    OWNER_ALLOWED_SIGNERS="$WORK/owner-allowed-signers"
-    if ! git -C "$ROOT" show origin/main:docs/governance/owner-allowed-signers > "$OWNER_ALLOWED_SIGNERS" 2>/dev/null; then
-      die2 "trust anchor origin/main:docs/governance/owner-allowed-signers is missing; cannot verify the register. FAILING CLOSED (D-16/R3)."
-    fi
+  # No env override: the trust anchor is ALWAYS origin/main, so neither a
+  # candidate tree nor a candidate-controlled env var can substitute it.
+  OWNER_ALLOWED_SIGNERS="$WORK/owner-allowed-signers"
+  if ! git -C "$ROOT" show origin/main:docs/governance/owner-allowed-signers > "$OWNER_ALLOWED_SIGNERS" 2>/dev/null; then
+    die2 "trust anchor origin/main:docs/governance/owner-allowed-signers is missing; cannot verify the register. FAILING CLOSED (D-16/R3)."
   fi
   [ -s "$OWNER_ALLOWED_SIGNERS" ] || die2 "trust anchor '$OWNER_ALLOWED_SIGNERS' is empty. FAILING CLOSED (D-16/R3)."
   if ! ssh-keygen -Y verify -f "$OWNER_ALLOWED_SIGNERS" -I lihok-owner -n lihok-governed-exceptions -s "$GOV_SIG" < "$GOVERNED_FOR" >/dev/null 2>&1; then
