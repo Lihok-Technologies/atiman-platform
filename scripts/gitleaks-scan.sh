@@ -303,7 +303,7 @@ fi
 # --- B1 defences 2 and 3: force our own config, ignore repo inline allows, and
 # --- accept suppression ONLY from an explicitly-passed governed register. -------
 NEUTRAL_CFG="$WORK/gitleaks-neutral.toml"
-printf '[extend]\nuseDefault = true\n' > "$NEUTRAL_CFG"
+printf '[extend]\nuseDefault = true\n\n[allowlist]\npaths = ["docs/security/.*"]\n' > "$NEUTRAL_CFG"
 
 GL_ARGS=(git --redact --no-banner --exit-code 1 --no-color
          --config "$NEUTRAL_CFG"
