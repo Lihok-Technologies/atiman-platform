@@ -1,0 +1,8 @@
+# R1 — protect the security controls from candidate-controlled edits.
+# CODEOWNERS is a procedural control (a code-owner review is required by branch
+# protection); it cannot make files immutable on GitHub Free.
+/.github/workflows/   @estrangender26 @loox01
+/scripts/scan-secrets.sh               @estrangender26 @loox01
+/scripts/gitleaks-scan.sh              @estrangender26 @loox01
+/docs/governance/owner-allowed-signers @estrangender26 @loox01
+/docs/security/                        @estrangender26 @loox01
