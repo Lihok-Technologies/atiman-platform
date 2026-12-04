@@ -313,6 +313,18 @@ IGNORE_PATH="$WORK/no-ignores"
 if [ -n "$GOVERNED_FOR" ]; then
   [ -f "$GOVERNED_FOR" ] || die2 "--governed-exceptions '$GOVERNED_FOR' does not exist. FAILING CLOSED."
   [ -s "$GOVERNED_FOR" ] || die2 "--governed-exceptions '$GOVERNED_FOR' is EMPTY. An empty register is not an exception mechanism. FAILING CLOSED."
+
+  # D-16 FIX: the register MUST carry a valid detached OWNER signature. An
+  # unsigned (or invalidly signed) register is refused, so the free-text
+  # "authority" field can never substitute for cryptographic approval.
+  GOV_SIG="${GOVERNED_FOR}.sig"
+  [ -f "$GOV_SIG" ] || die2 "--governed-exceptions '$GOVERNED_FOR' has no detached signature '$GOV_SIG'. An unsigned register is not an exception mechanism. FAILING CLOSED (D-16)."
+  OWNER_ALLOWED_SIGNERS="${OWNER_ALLOWED_SIGNERS:-$ROOT/docs/governance/owner-allowed-signers}"
+  [ -f "$OWNER_ALLOWED_SIGNERS" ] || die2 "OWNER allowed-signers file '$OWNER_ALLOWED_SIGNERS' is missing; cannot verify the register. FAILING CLOSED (D-16)."
+  if ! ssh-keygen -Y verify -f "$OWNER_ALLOWED_SIGNERS" -I lihok-owner -n lihok-governed-exceptions -s "$GOV_SIG" < "$GOVERNED_FOR" >/dev/null 2>&1; then
+    die2 "--governed-exceptions '$GOVERNED_FOR' signature verification FAILED. The register must be detached-signed by the OWNER (principal lihok-owner, namespace lihok-governed-exceptions). FAILING CLOSED (D-16)."
+  fi
+
   GOV_VALID=0; GOV_N=0; GOV_OUT="$WORK/governed.ignore"; : > "$GOV_OUT"
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in ''|'#'*) continue ;; esac
