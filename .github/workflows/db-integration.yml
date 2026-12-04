@@ -141,16 +141,29 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Format-based scan of committed history and tree
-        run: bash scripts/scan-secrets.sh .
-      - name: Entropy-aware gitleaks scan (pinned, digest-verified)
+      # H1: run the BASE-branch verifiers, never the checked-out candidate tree,
+      # so a candidate cannot edit or bypass its own security checker. Fails
+      # closed until the verifiers are bootstrapped onto origin/main (OWNER act).
+      - name: Pin base-branch verifiers (H1)
+        run: |
+          for f in scripts/scan-secrets.sh scripts/gitleaks-scan.sh; do
+            if ! git cat-file -e "origin/main:$f" 2>/dev/null; then
+              echo "::error::base verifier '$f' is not on origin/main. Bootstrap required (OWNER merge). FAILING CLOSED (H1)."
+              exit 1
+            fi
+            git show "origin/main:$f" > "/tmp/$(basename "$f")"
+            echo "pinned base verifier: $f"
+          done
+      - name: Format-based scan of committed history and tree (base verifier)
+        run: bash /tmp/scan-secrets.sh .
+      - name: Entropy-aware gitleaks scan (base verifier, pinned digest)
         # `if: always()` keeps the second signal visible when the first finds
         # something; one red job still reports BOTH results.
         if: always()
         run: |
           REG="docs/security/GITLEAKS-GOVERNED-EXCEPTIONS.txt"
           if [ -f "$REG" ]; then
-            bash scripts/gitleaks-scan.sh . --governed-exceptions "$REG"
+            bash /tmp/gitleaks-scan.sh . --governed-exceptions "$REG"
           else
-            bash scripts/gitleaks-scan.sh .
+            bash /tmp/gitleaks-scan.sh .
           fi
