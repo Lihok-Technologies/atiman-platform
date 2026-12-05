@@ -94,7 +94,7 @@ if exist ".env" (
         echo DB_PASSWORD=%DB_PASS%
         echo.
         echo # Security
-        echo JWT_SECRET=change-this-in-production-12345
+        for /f "delims=" %%A in ('powershell -NoProfile -Command "[guid]::NewGuid().ToString('N')" 2^>nul') do echo JWT_SECRET=%%A
         echo JWT_EXPIRES_IN=24h
     ) > .env
     

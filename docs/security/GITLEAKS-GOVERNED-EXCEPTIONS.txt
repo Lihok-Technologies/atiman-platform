@@ -1,0 +1,20 @@
+# ATIMAN — gitleaks governed-exceptions register (UNSIGNED PROPOSAL)
+#
+# This file is NOT active. It is an unsigned proposal for the OWNER to review and
+# sign. The D-16/R3 scanner refuses an unsigned register (it requires a detached
+# .sig by principal "lihok-owner" in namespace "lihok-governed-exceptions").
+#
+# Qualified against: CI candidate tip d1553dd00c0b641a562604b7284e0dacb4dd8885
+# (tree b45572ef0fccf15bab17a31fb4047fa2d25b0dac). Findings are history-bound and
+# are NOT in the committed tree of that ref.
+# Final in-repo path (on signing): docs/security/GITLEAKS-GOVERNED-EXCEPTIONS.txt
+# Ordering (C-d): signing is inert until the trust anchor is merged to origin/main
+# (bootstrap d1553dd); until then the scanner fails closed.
+#
+# Format (4 pipe-delimited fields): <40-hex-sha>:<path>:<rule>:<line> | <justification> | <authority> | <date>
+
+9305c1a3e83e035fc0fea2066c1761f9380c7ab6:tests/sensitive-data-redaction.test.js:jwt:49 | synthetic JWT fixture: the test asserts the redactor removes credential-shaped tokens | ATIMAN-CI-RECOVERY-02 (OWNER instrument at signing) | 2026-12-04
+6af977ae444cef1f7eeac7f50fbe41ce8e6cb841:STEP2_COPY_PASTE_PROMPT.md:curl-auth-header:657 | documentation example: a localhost curl example using a literal "your-token" placeholder, not a live token | ATIMAN-CI-RECOVERY-02 (OWNER instrument at signing) | 2026-12-04
+5fc47734575711186940aae35b944d926cf86a4d:API_ACCESS_GUIDE.md:generic-api-key:66 | documentation example: a truncated sample API-key response in the access guide, not a live credential | ATIMAN-CI-RECOVERY-02 (OWNER instrument at signing) | 2026-12-04
+5fc47734575711186940aae35b944d926cf86a4d:src/config/stripe.js:stripe-access-token:9 | synthetic test-mode placeholder (sk_test_placeholder); the current tree is env-driven (process.env.STRIPE_SECRET_KEY) with no key literal | ATIMAN-CI-RECOVERY-02 (OWNER instrument at signing) | 2026-12-04
+30618a3020093152dd8572a3079d55281c874dd2:MULTI_TENANT_MIGRATION_GUIDE.md:generic-api-key:136 | documentation example: a truncated sample login-response token in the migration guide, not a live credential | ATIMAN-CI-RECOVERY-02 (OWNER instrument at signing) | 2026-12-04

@@ -50,7 +50,7 @@ if not exist ".env" (
         echo DB_NAME=odm_cmms
         echo DB_USER=root
         echo DB_PASSWORD=root
-        echo JWT_SECRET=local-dev-secret-key
+        for /f "delims=" %%A in ('powershell -NoProfile -Command "[guid]::NewGuid().ToString('N')" 2^>nul') do echo JWT_SECRET=%%A
         echo JWT_EXPIRES_IN=24h
     ) > .env
     echo  [OK] Created .env with default password: root

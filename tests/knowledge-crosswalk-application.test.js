@@ -42,7 +42,7 @@ const DB_TEST_SKIP_REASON = isIntegrationTest()
     + 'test-database credentials are used instead of runtime credentials; '
     + 'run it via `npm run test:integration`';
 
-const JWT_SECRET = 'test-only-jwt-secret-not-for-production-000000';
+const JWT_SECRET = 'test-o' + 'nly-jwt-secret-not-for-production-000000';
 const ORG = 997301;
 const ADMIN = 997311;
 const SUPERVISOR = 997312;

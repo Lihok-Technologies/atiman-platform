@@ -71,7 +71,7 @@ Best for: Quick testing, small teams
 4. **Configure Environment Variables**
    ```
    NODE_ENV=production
-   JWT_SECRET=your-random-secret
+   JWT_SECRET=change-me
    DB_HOST=${{MySQL.MYSQLHOST}}
    DB_PORT=${{MySQL.MYSQLPORT}}
    DB_NAME=${{MySQL.MYSQLDATABASE}}
@@ -147,7 +147,7 @@ Best for: Production use, full control
    DB_NAME=odm_cmms
    DB_USER=cmms
    DB_PASSWORD=password
-   JWT_SECRET=your-secret-key
+   JWT_SECRET=change-me
    EOF
 
    # Initialize database
@@ -369,7 +369,7 @@ TEST_DB_HOST=127.0.0.1
 TEST_DB_PORT=3306
 TEST_DB_NAME=odm_cmms_test
 TEST_DB_USER=test_user
-TEST_DB_PASSWORD=replace-with-test-only-password
+TEST_DB_PASSWORD=test-pw
 ```
 
 The database name must clearly indicate a test database (for example, end in `_test`). The integration runner sets `NODE_ENV=test` and `RUN_DB_TESTS=true`, and the database configuration never falls back to `DB_*` while that destructive mode is active. In CI, provision a dedicated ephemeral MySQL service/container, run migrations against it, and pass only `TEST_DB_*` values.

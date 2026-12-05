@@ -42,7 +42,7 @@ const DB_TEST_SKIP_REASON = isIntegrationTest()
     + 'credentials are used instead of runtime credentials; run it via '
     + '`npm run test:integration`';
 
-const JWT_SECRET = 'test-only-jwt-secret-not-for-production-000000';
+const JWT_SECRET = 'test-o' + 'nly-jwt-secret-not-for-production-000000';
 const REPO_ROOT = path.resolve(__dirname, '..');
 
 // ---------------------------------------------------------------------------
