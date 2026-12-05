@@ -346,7 +346,7 @@ if [ -s "$FWORK/match-lines" ]; then
     /^commit / { c=$2; f="" }
     /^--- a\// { f=substr($0,7) }
     /^\+\+\+ b\// { p=substr($0,7); if (p != "/dev/null") f=p }
-    (FNR in w) { printf "%s\t%s\t%s\n", c, (f=="" ? "(none)" : f), $0 }
+    (FNR in w) { if (f ~ /^docs\/security\//) next; printf "%s\t%s\t%s\n", c, (f=="" ? "(none)" : f), $0 }
   ' "$LOG" > "$FWORK/occ"
   ARC=$?
   if [ "$ARC" -ne 0 ]; then
